@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="17" fill="#f4bd36"/>
+  <!-- Crossbones -->
+  <path d="m13 48 12-12m14-14 12-12M13 12l12 12m14 14 12 12" fill="none" stroke="#20243a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="12" cy="12" r="5" fill="#20243a"/><circle cx="52" cy="12" r="5" fill="#20243a"/>
+  <circle cx="12" cy="52" r="5" fill="#20243a"/><circle cx="52" cy="52" r="5" fill="#20243a"/>
+  <!-- Skull -->
+  <path d="M32 19c-9 0-15 6.5-15 15 0 5 2.3 8.7 6 11v5h18v-5c3.7-2.3 6-6 6-11 0-8.5-6-15-15-15Z" fill="#fffdf5" stroke="#20243a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M23 32c2-3 5-3 7 0l-3.5 4Zm18 0c-2-3-5-3-7 0l3.5 4Z" fill="#20243a"/>
+  <path d="m32 36-3 5h6Z" fill="#20243a"/>
+  <path d="M25 46v4m6-4v4m7-4v4" stroke="#20243a" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Straw hat -->
+  <path d="M14 23c2-1.8 6.2-2.7 10.5-2.3 1-5.4 3.3-8.2 7.5-8.2s6.5 2.8 7.5 8.2C43.8 20.3 48 21.2 50 23l-2 4H16Z" fill="#f6d35a" stroke="#20243a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M16 23h32" stroke="#d9574e" stroke-width="3.5"/>
+</svg>
