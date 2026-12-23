@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, Award, BookOpen, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Coins, Gift, ImagePlus, LayoutDashboard, LogOut, MessageCircle, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Target, TrendingUp, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase/client";
@@ -63,6 +63,9 @@ export default function Home() {
   const [formXp, setFormXp] = useState("10");
   const [formCoins, setFormCoins] = useState("5");
   const [storageReady, setStorageReady] = useState(false);
+  const knownStatuses = useRef<Record<string, Entry["status"]>>({});
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setAuthReady(true); });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { setUser(session?.user ?? null); setAuthReady(true); });
@@ -121,6 +124,37 @@ export default function Home() {
     loadFamilyData();
     return () => { cancelled = true; };
   }, [user]);
+  // Keep an already-open child screen in sync when a parent reviews an entry on another device.
+  useEffect(() => {
+    if (!user || accountRole !== "child" || !familyId || !profileReady) return;
+    let active = true;
+    const refreshReviews = async () => {
+      const [{ data: submissions }, { data: scores }, { data: journals }, { data: transactions }] = await Promise.all([
+        supabase.from("quest_submissions").select("id,status").eq("family_id", familyId),
+        supabase.from("school_records").select("id,status").eq("family_id", familyId),
+        supabase.from("daily_logs").select("id,status,feedback").eq("family_id", familyId),
+        supabase.from("transactions").select("xp_delta,coin_delta").eq("family_id", familyId),
+      ]);
+      if (!active) return;
+      const statuses = new Map<string, { status: Entry["status"]; comment?: string }>();
+      for (const row of [...(submissions ?? []), ...(scores ?? []), ...(journals ?? [])] as any[]) statuses.set(String(row.id), { status: row.status, comment: row.feedback ?? undefined });
+      const newlyReviewed = entriesRef.current.find(entry => knownStatuses.current[String(entry.id)] === "pending" && statuses.get(String(entry.id))?.status !== undefined && statuses.get(String(entry.id))?.status !== "pending");
+      const reviewedStatus = newlyReviewed ? statuses.get(String(newlyReviewed.id))?.status : undefined;
+      for (const [id, latest] of statuses) knownStatuses.current[id] = latest.status;
+      setEntries(current => current.map(entry => {
+        const latest = statuses.get(String(entry.id));
+        if (!latest) return entry;
+        return entry.status === latest.status && (!latest.comment || latest.comment === entry.comment) ? entry : { ...entry, status: latest.status, comment: latest.comment ?? entry.comment };
+      }));
+      const ledger = transactions ?? [];
+      setLedgerXp(ledger.reduce((sum: number, row: any) => sum + row.xp_delta, 0));
+      setLedgerCoins(ledger.reduce((sum: number, row: any) => sum + row.coin_delta, 0));
+      if (newlyReviewed && reviewedStatus) showToast(reviewedStatus === "approved" ? `Đã duyệt “${newlyReviewed.title}”! Phần thưởng đã được cập nhật.` : `“${newlyReviewed.title}” cần bổ sung thông tin.`);
+    };
+    void refreshReviews();
+    const timer = window.setInterval(refreshReviews, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user, accountRole, familyId, profileReady]);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("little-champion-demo-v1");
